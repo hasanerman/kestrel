@@ -45,6 +45,14 @@ pub struct Minute {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct SpeedTest {
+    pub at: i64,
+    pub download: f64,
+    pub upload: f64,
+    pub scheduled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Hour {
     pub at: i64,
     pub ping: Option<u32>,
@@ -98,7 +106,8 @@ impl History {
             "PRAGMA journal_mode = WAL;
              CREATE TABLE IF NOT EXISTS outages (start INTEGER PRIMARY KEY, end INTEGER, cause TEXT NOT NULL);
              CREATE TABLE IF NOT EXISTS minutes (at INTEGER PRIMARY KEY, ping INTEGER, loss REAL NOT NULL);
-             CREATE TABLE IF NOT EXISTS spikes (start INTEGER PRIMARY KEY, end INTEGER, peak INTEGER NOT NULL, source TEXT NOT NULL);",
+             CREATE TABLE IF NOT EXISTS spikes (start INTEGER PRIMARY KEY, end INTEGER, peak INTEGER NOT NULL, source TEXT NOT NULL);
+             CREATE TABLE IF NOT EXISTS speeds (at INTEGER PRIMARY KEY, download REAL NOT NULL, upload REAL NOT NULL, scheduled INTEGER NOT NULL);",
         )?;
         Ok(Self(Mutex::new(connection)))
     }
@@ -194,8 +203,29 @@ impl History {
         })
     }
 
+    pub fn add_speed(&self, test: &SpeedTest) -> rusqlite::Result<()> {
+        self.with(|db| {
+            db.execute(
+                "INSERT OR REPLACE INTO speeds (at, download, upload, scheduled) VALUES (?1, ?2, ?3, ?4)",
+                params![test.at, test.download, test.upload, test.scheduled],
+            )
+            .map(|_| ())
+        })
+    }
+
+    pub fn speeds_since(&self, since: i64) -> rusqlite::Result<Vec<SpeedTest>> {
+        self.with(|db| {
+            let mut query = db.prepare("SELECT at, download, upload, scheduled FROM speeds WHERE at >= ?1 ORDER BY at")?;
+            let rows = query.query_map([since], |row| {
+                Ok(SpeedTest { at: row.get(0)?, download: row.get(1)?, upload: row.get(2)?, scheduled: row.get(3)? })
+            })?;
+            rows.collect()
+        })
+    }
+
     pub fn prune(&self, before: i64) -> rusqlite::Result<()> {
         self.with(|db| {
+            db.execute("DELETE FROM speeds WHERE at < ?1", [before])?;
             db.execute("DELETE FROM minutes WHERE at < ?1", [before])?;
             db.execute("DELETE FROM spikes WHERE start < ?1", [before])?;
             db.execute("DELETE FROM outages WHERE start < ?1", [before]).map(|_| ())
@@ -229,6 +259,18 @@ mod tests {
         let spike = Spike { start: 1_000, end: Some(61_000), peak: 840, source: Source::Other };
         history.add_spike(&spike).unwrap();
         assert_eq!(history.recent_spikes(5).unwrap(), vec![spike]);
+    }
+
+    #[test]
+    fn records_speed_tests() {
+        let history = History::in_memory().unwrap();
+        let first = SpeedTest { at: 1_000, download: 4.2, upload: 19.5, scheduled: true };
+        let second = SpeedTest { at: 9_000, download: 3.8, upload: 20.1, scheduled: false };
+        history.add_speed(&second).unwrap();
+        history.add_speed(&first).unwrap();
+        assert_eq!(history.speeds_since(0).unwrap(), vec![first, second.clone()]);
+        history.prune(5_000).unwrap();
+        assert_eq!(history.speeds_since(0).unwrap(), vec![second]);
     }
 
     #[test]

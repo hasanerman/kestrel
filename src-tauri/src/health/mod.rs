@@ -15,7 +15,7 @@ use tokio::time::MissedTickBehavior;
 
 use crate::settings::Store;
 use crate::{i18n, log, notify, tray};
-use history::{Cause, History, Hour, Minute, Outage};
+use history::{Cause, History, Hour, Minute, Outage, SpeedTest};
 use ping::Method;
 use spike::{Detector, Event, Spike};
 
@@ -129,6 +129,15 @@ impl Archive {
         self.run(|h| h.hours_since(since, now)).unwrap_or_default()
     }
 
+    pub fn speeds(&self, days: u32) -> Vec<SpeedTest> {
+        let since = now_ms() - i64::from(days) * DAY_MS;
+        self.run(|h| h.speeds_since(since)).unwrap_or_default()
+    }
+
+    pub fn add_speed(&self, test: &SpeedTest) {
+        self.run(|h| h.add_speed(test));
+    }
+
     fn recent(&self) -> Vec<Outage> {
         self.run(|h| h.recent_outages(RECENT_OUTAGES)).unwrap_or_default()
     }
@@ -233,7 +242,7 @@ pub async fn refresh_extras(app: AppHandle) {
     }
 }
 
-fn own_rate(app: &AppHandle) -> Option<u64> {
+pub fn own_rate(app: &AppHandle) -> Option<u64> {
     app.try_state::<crate::traffic::Traffic>().and_then(|t| t.rate())
 }
 
