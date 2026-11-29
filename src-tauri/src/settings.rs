@@ -26,6 +26,7 @@ pub struct Settings {
     pub blocked: Vec<BlockedApp>,
     pub game_targets: Vec<String>,
     pub custom_targets: Vec<String>,
+    pub speed_interval_hours: u32,
 }
 
 impl Default for Settings {
@@ -41,6 +42,7 @@ impl Default for Settings {
             blocked: Vec::new(),
             game_targets: Vec::new(),
             custom_targets: Vec::new(),
+            speed_interval_hours: 0,
         }
     }
 }
@@ -92,6 +94,10 @@ impl Settings {
         };
     }
 
+    pub fn set_speed_interval(&mut self, hours: u32) {
+        self.speed_interval_hours = SPEED_INTERVALS.iter().copied().find(|&choice| hours <= choice).unwrap_or(24);
+    }
+
     pub fn set_game_targets(&mut self, codes: &[String]) {
         let mut clean: Vec<String> = Vec::new();
         for code in codes.iter().map(|c| c.trim().to_ascii_lowercase()) {
@@ -131,6 +137,7 @@ impl Settings {
 }
 
 const MAX_TARGETS: usize = 12;
+const SPEED_INTERVALS: [u32; 6] = [0, 1, 3, 6, 12, 24];
 
 pub struct Store {
     path: PathBuf,
@@ -190,6 +197,18 @@ mod tests {
         assert_eq!(settings.retention_days, 30);
         settings.set_retention(400);
         assert_eq!(settings.retention_days, 90);
+    }
+
+    #[test]
+    fn speed_interval_snaps_to_choices() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.speed_interval_hours, 0);
+        settings.set_speed_interval(2);
+        assert_eq!(settings.speed_interval_hours, 3);
+        settings.set_speed_interval(6);
+        assert_eq!(settings.speed_interval_hours, 6);
+        settings.set_speed_interval(100);
+        assert_eq!(settings.speed_interval_hours, 24);
     }
 
     #[test]

@@ -204,8 +204,18 @@ pub async fn unblock_app(store: State<'_, Store>, name: String) -> Result<Settin
 }
 
 #[tauri::command]
-pub async fn speed_test(app: AppHandle) -> Result<crate::speed::Result, String> {
-    crate::speed::run(app).await
+pub async fn speed_test(app: AppHandle) -> Result<crate::health::history::SpeedTest, String> {
+    crate::speed::run(app, false).await
+}
+
+#[tauri::command]
+pub fn speed_history(archive: State<Archive>, days: u32) -> Vec<crate::health::history::SpeedTest> {
+    archive.speeds(days.min(90))
+}
+
+#[tauri::command]
+pub fn set_speed_interval(store: State<Store>, hours: u32) -> Settings {
+    store.update(|s| s.set_speed_interval(hours))
 }
 
 #[tauri::command]

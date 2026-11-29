@@ -36,6 +36,7 @@ fn main() {
             health::start(app.handle().clone());
             health::games::start(app.handle().clone());
             traffic::start(app.handle().clone());
+            speed::schedule(app.handle().clone());
             updater::watch(app.handle().clone());
             if !start_in_tray {
                 tray::show_window(app.handle());
@@ -69,6 +70,8 @@ fn main() {
             commands::unblock_app,
             commands::speed_test,
             commands::set_retention,
+            commands::speed_history,
+            commands::set_speed_interval,
             commands::open_repository,
             commands::report_issue,
             commands::diagnostics,

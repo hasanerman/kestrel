@@ -12,6 +12,8 @@ pub struct Labels {
     pub lost_local: &'static str,
     pub restored: &'static str,
     pub busy_other: &'static str,
+    pub speed_done: &'static str,
+    pub speed_slower: &'static str,
 }
 
 const EN: Labels = Labels {
@@ -26,6 +28,8 @@ const EN: Labels = Labels {
     lost_local: "Your Wi-Fi or router is not responding.",
     restored: "Internet is back.",
     busy_other: "Ping is high, but not because of this computer. Another device on your network is probably using the line.",
+    speed_done: "Background speed test: {down} Mbps down, {up} Mbps up.",
+    speed_slower: "That is {percent}% below your 7-day average.",
 };
 
 const TR: Labels = Labels {
@@ -40,6 +44,8 @@ const TR: Labels = Labels {
     lost_local: "Wi-Fi ya da modem cevap vermiyor.",
     restored: "İnternet geri geldi.",
     busy_other: "Ping yüksek ama sebebi bu bilgisayar değil. Ağdaki başka bir cihaz büyük ihtimalle hattı dolduruyor.",
+    speed_done: "Arka planda hız testi yapıldı: {down} Mbps indirme, {up} Mbps yükleme.",
+    speed_slower: "Bu, son 7 günün ortalamasından %{percent} düşük.",
 };
 
 const RU: Labels = Labels {
@@ -54,6 +60,8 @@ const RU: Labels = Labels {
     lost_local: "Wi-Fi или роутер не отвечает.",
     restored: "Интернет снова работает.",
     busy_other: "Пинг высокий, но не из-за этого компьютера. Скорее всего, канал занимает другое устройство в сети.",
+    speed_done: "Фоновый тест скорости: {down} Мбит/с загрузка, {up} Мбит/с отдача.",
+    speed_slower: "Это на {percent}% ниже среднего за 7 дней.",
 };
 
 pub fn labels(language: &str) -> &'static Labels {
