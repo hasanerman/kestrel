@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Scheduled speed tests: kestrel can run a speed test in the background every 1, 3, 6, 12 or 24 hours and sends the result as a notification. It skips the test while the line is busy or offline, and tells you when the result is well below your 7-day average.
+- Speed view on the Health screen: daily average download and upload for the last 7 days, compared day by day and with the 7-day average. Manual speed tests are saved there too.
+- The window no longer has a close button. The minimize button hides kestrel to the tray, so it leaves the taskbar like FreeDPI.
+
 ## 0.3.0
 
 - Game servers: add Steam game servers (CS2, Dota 2) as ping targets. The list of regions comes live from Valve, so it stays correct when servers change.
