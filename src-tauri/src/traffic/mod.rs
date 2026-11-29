@@ -91,6 +91,7 @@ pub struct FlowView {
 }
 
 #[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     status: Status,
     down: u64,

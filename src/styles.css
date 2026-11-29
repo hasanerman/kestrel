@@ -1213,3 +1213,11 @@ h1 {
   font-weight: 500;
   color: var(--soft);
 }
+
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
