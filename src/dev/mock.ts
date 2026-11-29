@@ -1,5 +1,5 @@
 import pkg from "../../package.json";
-import type { Backend, Category, FlowView, TrafficSnapshot, Condition, Kind, Minute, Outage, Settings, SiteResult, Snapshot, TargetView } from "../types";
+import type { Backend, Category, FlowView, TrafficSnapshot, Condition, Kind, Minute, Outage, Settings, SiteResult, Snapshot, TargetView, SpeedTest } from "../types";
 
 const TARGETS: { id: string; name: string; host: string; kind: Kind; base: number }[] = [
   { id: "router", name: "Router", host: "192.168.1.1", kind: "router", base: 2 },
@@ -51,12 +51,22 @@ export function mockBackend(): Backend {
     autostart: false,
     notifications: true,
     retentionDays: 30,
+    speedIntervalHours: params.get("speeds") !== null ? 6 : 0,
     debug: false,
     sites: ["example.com"],
     blocked: [],
     gameTargets: params.get("games") !== null ? ["vie", "fra"] : [],
     customTargets: params.get("games") !== null ? ["185.40.65.1"] : [],
   };
+  const recordedHandlers: ((test: SpeedTest) => void)[] = [];
+  const speedLog: SpeedTest[] =
+    params.get("speeds") === null
+      ? []
+      : Array.from({ length: 22 }, (_, i) => {
+          const at = Date.now() - (21 - i) * 6 * 3_600_000 - 1_800_000;
+          const day = new Date(at).getDay();
+          return { at, download: day === 3 ? 1.6 + (i % 3) * 0.2 : 3.6 + ((i * 7) % 10) / 10, upload: 18 + ((i * 3) % 5), scheduled: i % 4 !== 0 };
+        });
   const histories = TARGETS.map(() => [] as (number | null)[]);
   const handlers: ((snapshot: Snapshot) => void)[] = [];
   const siteHandlers: ((result: SiteResult) => void)[] = [];
@@ -204,7 +214,17 @@ export function mockBackend(): Backend {
         await new Promise((resolve) => window.setTimeout(resolve, 250));
         speedHandlers.forEach((h) => h({ phase: i <= 5 ? "download" : "upload", mbps: i <= 5 ? 70 + i * 4 : 18 + i }));
       }
-      return { download: 94.2, upload: 21.3 };
+      const test = { at: Date.now(), download: 94.2, upload: 21.3, scheduled: false };
+      speedLog.push(test);
+      recordedHandlers.forEach((h) => h(test));
+      return test;
+    },
+    async speedHistory() {
+      return [...speedLog];
+    },
+    setSpeedInterval: (speedIntervalHours) => update({ speedIntervalHours }),
+    onSpeedRecorded(handler) {
+      recordedHandlers.push(handler);
     },
     onSpeed(handler) {
       speedHandlers.push(handler);
@@ -258,7 +278,6 @@ export function mockBackend(): Backend {
     async diagnostics() {
       return `kestrel ${pkg.version}\nos: windows x86_64`;
     },
-    async minimize() {},
     async hide() {},
     async quit() {},
   };

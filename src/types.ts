@@ -17,7 +17,7 @@ export interface GameRegion {
   ip: string;
 }
 export type Cause = "provider" | "local";
-export type Range = 5 | 60 | 1440 | 10080;
+export type Range = 5 | 60 | 1440 | 10080 | "speed";
 
 export type TrafficStatus = "starting" | "running" | "needsAdmin" | "unsupported" | "failed";
 
@@ -124,6 +124,7 @@ export interface Settings {
   autostart: boolean;
   notifications: boolean;
   retentionDays: number;
+  speedIntervalHours: number;
   debug: boolean;
   sites: string[];
   blocked: BlockedApp[];
@@ -144,6 +145,11 @@ export interface BlockedApp {
 export interface SpeedResult {
   download: number;
   upload: number;
+}
+
+export interface SpeedTest extends SpeedResult {
+  at: number;
+  scheduled: boolean;
 }
 
 export interface SpeedProgress {
@@ -184,7 +190,10 @@ export interface Backend {
   openFreedpiRepository(): Promise<void>;
   blockApp(name: string, path: string): Promise<BlockOutcome>;
   unblockApp(name: string): Promise<Settings>;
-  speedTest(): Promise<SpeedResult>;
+  speedTest(): Promise<SpeedTest>;
+  speedHistory(days: number): Promise<SpeedTest[]>;
+  setSpeedInterval(hours: number): Promise<Settings>;
+  onSpeedRecorded(handler: (test: SpeedTest) => void): void;
   onSpeed(handler: (progress: SpeedProgress) => void): void;
   onTraffic(handler: (snapshot: TrafficSnapshot) => void): void;
   onHealth(handler: (snapshot: Snapshot) => void): void;
@@ -194,7 +203,6 @@ export interface Backend {
   openRepository(): Promise<void>;
   reportIssue(): Promise<void>;
   diagnostics(): Promise<string>;
-  minimize(): Promise<void>;
   hide(): Promise<void>;
   quit(): Promise<void>;
 }

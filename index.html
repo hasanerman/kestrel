@@ -27,8 +27,7 @@
 
       <main>
         <header class="bar" data-tauri-drag-region>
-          <button class="win" id="btn-minimize" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
-          <button class="win" id="btn-hide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+          <button class="win" id="btn-hide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
         </header>
 
         <div class="update" id="update" hidden>
@@ -51,6 +50,7 @@
           <div class="range" id="range"></div>
           <canvas id="graph"></canvas>
           <div class="heatmap" id="heat" hidden></div>
+          <div class="speed-days" id="speed-days" hidden></div>
           <div class="rows" id="targets"></div>
           <div class="foot-row">
             <p class="foot" id="foot"></p>
@@ -125,6 +125,11 @@
             <summary><span id="lbl-autostart"></span><span class="val" id="val-autostart"></span></summary>
             <label class="toggle"><span id="lbl-autostart-toggle"></span><input class="switch" id="chk-autostart" type="checkbox" /></label>
             <p class="hint" id="lbl-autostart-hint"></p>
+          </details>
+          <details class="acc">
+            <summary><span id="lbl-speed-schedule"></span><span class="val" id="val-speed-schedule"></span></summary>
+            <p class="hint" id="lbl-speed-schedule-hint"></p>
+            <div class="options" id="opt-speed-schedule"></div>
           </details>
           <details class="acc">
             <summary><span id="lbl-data"></span><span class="val" id="val-data"></span></summary>

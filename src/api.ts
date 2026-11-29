@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-import type { Backend, SiteResult, Snapshot, SpeedProgress, TrafficSnapshot, UpdateInfo } from "./types";
+import type { Backend, SiteResult, Snapshot, SpeedProgress, SpeedTest, TrafficSnapshot, UpdateInfo } from "./types";
 
 function tauriBackend(): Backend {
   return {
@@ -28,6 +28,11 @@ function tauriBackend(): Backend {
     blockApp: (name, path) => invoke("block_app", { name, path }),
     unblockApp: (name) => invoke("unblock_app", { name }),
     speedTest: () => invoke("speed_test"),
+    speedHistory: (days) => invoke("speed_history", { days }),
+    setSpeedInterval: (hours) => invoke("set_speed_interval", { hours }),
+    onSpeedRecorded: (handler) => {
+      void listen<SpeedTest>("speed_recorded", (event) => handler(event.payload));
+    },
     onSpeed: (handler) => {
       void listen<SpeedProgress>("speed", (event) => handler(event.payload));
     },
@@ -45,7 +50,6 @@ function tauriBackend(): Backend {
     openRepository: () => invoke("open_repository"),
     reportIssue: () => invoke("report_issue"),
     diagnostics: () => invoke("diagnostics"),
-    minimize: () => getCurrentWindow().minimize(),
     hide: () => getCurrentWindow().hide(),
     quit: () => invoke("quit"),
   };

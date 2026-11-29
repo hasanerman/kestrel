@@ -7,11 +7,12 @@ import "./styles.css";
 import { createBackend } from "./api";
 import { drawGraph } from "./graph";
 import { renderHeatmap, uptime } from "./heatmap";
+import { renderSpeedDays } from "./speedhistory";
 import { LANGUAGES, strings } from "./i18n";
 import { SitesView } from "./sites";
 import { TrafficView } from "./traffic";
 import { TargetsView } from "./targets";
-import type { Backend, Hour, Minute, Outage, Range, Settings, Snapshot, TargetView, Theme, UpdateInfo } from "./types";
+import type { Backend, Hour, Minute, Outage, Range, Settings, Snapshot, SpeedTest, TargetView, Theme, UpdateInfo } from "./types";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -27,8 +28,10 @@ let updating = false;
 let range: Range = 5;
 let minutes: Minute[] = [];
 let hours: Hour[] = [];
+let speeds: SpeedTest[] = [];
 
-const RANGES: Range[] = [5, 60, 1440, 10080];
+const RANGES: Range[] = [5, 60, 1440, 10080, "speed"];
+const SPEED_INTERVALS = [0, 1, 3, 6, 12, 24];
 const HOURLY: Range = 10080;
 const LIVE_SLOTS = 300;
 
@@ -89,12 +92,16 @@ function renderHealth() {
   const color = condition === "down" ? css("--red") : condition === "degraded" ? css("--amber") : css("--green");
   const canvas = $<HTMLCanvasElement>("graph");
   const hourly = range === HOURLY;
-  canvas.hidden = hourly;
+  const speedView = range === "speed";
+  canvas.hidden = hourly || speedView;
   $("heat").hidden = !hourly;
-  $("targets").hidden = hourly;
+  $("speed-days").hidden = !speedView;
+  $("targets").hidden = hourly || speedView;
   const up = uptime(hours);
   text("uptime", up === null ? "–" : up >= 100 ? "100" : up.toFixed(2));
-  if (hourly) {
+  if (range === "speed") {
+    renderSpeedDays($("speed-days"), speeds, settings.language);
+  } else if (range === HOURLY) {
     renderHeatmap($("heat"), hours, settings.language);
   } else if (range === 5) {
     const graphed = snapshot.targets.find((target) => target.kind === "internet");
@@ -167,10 +174,19 @@ async function loadHours() {
   renderHealth();
 }
 
+async function loadSpeeds() {
+  speeds = await backend.speedHistory(7);
+  renderHealth();
+}
+
 async function loadMinutes() {
   if (range === 5) return;
   if (range === HOURLY) {
     await loadHours();
+    return;
+  }
+  if (range === "speed") {
+    await loadSpeeds();
     return;
   }
   minutes = await backend.history(range);
@@ -235,6 +251,19 @@ function renderSettings() {
   text("val-autostart", settings.autostart ? t.on : t.off);
   text("btn-quit", t.quit);
   if (!speedRunning) text("btn-speed", t.speedTest);
+  text("lbl-speed-schedule", t.speedSchedule);
+  text("lbl-speed-schedule-hint", t.speedScheduleHint);
+  const interval = (hours: number) => (hours === 0 ? t.intervalOff : t.every(hours));
+  text("val-speed-schedule", interval(settings.speedIntervalHours));
+  renderOptions(
+    "opt-speed-schedule",
+    SPEED_INTERVALS.map((hours) => ({ id: String(hours), name: interval(hours) })),
+    String(settings.speedIntervalHours),
+    async (id) => {
+      settings = await backend.setSpeedInterval(Number(id));
+      renderSettings();
+    },
+  );
   text("lbl-data", t.data);
   text("lbl-data-hint", t.dataHint);
   text("val-data", t.days(settings.retentionDays));
@@ -315,10 +344,14 @@ async function start() {
   document.body.dataset.platform = init.platform;
 
   document.querySelectorAll<HTMLElement>(".tab").forEach((tab) => (tab.onclick = () => showPage(tab.dataset.page ?? "health")));
-  $("btn-minimize").onclick = () => void backend.minimize();
   $("btn-hide").onclick = () => void backend.hide();
   $("btn-quit").onclick = () => void backend.quit();
   $("btn-source").onclick = () => void backend.openRepository();
+  backend.onSpeedRecorded((test) => {
+    speeds = [...speeds, test];
+    text("speed-result", `↓ ${test.download.toFixed(1)}  ↑ ${test.upload.toFixed(1)} Mbps`);
+    if (range === "speed") renderHealth();
+  });
   backend.onSpeed((progress) => {
     const t = strings(settings.language);
     text("speed-result", `${progress.phase === "download" ? "↓" : "↑"} ${progress.mbps.toFixed(1)} Mbps`);
